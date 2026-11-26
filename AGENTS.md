@@ -88,18 +88,9 @@ Esto **no** es un proyecto moderno con `.csproj`/`.vbproj`. Es un **ASP.NET Webs
   - en `appSettings`:
     - `UrlRestablecerPassword`: pantalla que recibe `?token=`. Hoy `~/restablecerClave.aspx` (con `~/`, `ArmarLinkRestablecer` le antepone el host del pedido actual, así el mismo valor sirve en todos los ambientes); cuando los usuarios pasen al login de la v2, poner la URL absoluta de la pantalla del frontend;
     - `MinutosValidezLinkPassword` (default 60);
-    - `ForzarCambioPasswordCorta` (default false);
-    - `MigracionPasswordsHabilitada` (default false).
-- **Migración de las claves existentes (una vez por ambiente)**:
-  1. Backup de la base.
-  2. Correr `PASSWORD_RESET_TOKENS.sql`.
-  3. Deploy del código y del `Web.config` completo (`Hashed`, mínimo 8). La migración no pasa por la política de contraseñas, así que el mínimo puede subir desde el primer deploy.
-  4. `MigracionPasswordsHabilitada=true` → `POST /api/admin/migrar-passwords` → revisar `Fallidos` → volver a false. Hacerlo enseguida del deploy: hasta entonces las claves siguen en texto plano (funcionan igual).
-  5. Verificar `SELECT PasswordFormat, COUNT(*) FROM aspnet_Membership GROUP BY PasswordFormat` (todo en 1).
-  6. Cuando se decida, `ForzarCambioPasswordCorta=true`.
-
-  La migración **conserva las claves** (nadie tiene que hacer nada). Es idempotente (solo toma `PasswordFormat = 0`) y, por cada usuario, verifica que la clave hasheada valide; si no valida, la deja en texto plano como estaba. En local se migraron 138 de 138 sin fallos (2026-11-13). Cuando todos los ambientes estén migrados, borrar `MigracionPasswordsController` y su service/repo.
-- **Por qué la migración no usa la API pública de Membership** (gotcha #11): `SqlMembershipProvider` guarda el formato **por usuario**, y `ChangePassword` re-graba con el formato y el salt que ya tenía ese usuario. Probado: `ChangePassword(x, x)` sobre un usuario Clear lo deja en `PasswordFormat = 0`. Por eso `MigracionPasswordRepository` calcula el hash con el `EncodePassword` privado del provider (reflexión, mismo algoritmo que `ValidateUser`) y escribe directo en `aspnet_Membership`. Corolario: un usuario que quedara en Clear sigue en Clear aunque cambie la clave por cualquiera de las pantallas. `CreateUser` sí usa el formato configurado.
+    - `ForzarCambioPasswordCorta` (default false).
+- **Migración Clear → Hashed (hecha, 2026-11)**: las claves existentes se migraron conservándolas, con un endpoint temporal (`POST /api/admin/migrar-passwords`) que ya se borró junto con su service/repo. Queda pendiente, cuando se decida, `ForzarCambioPasswordCorta=true`. Para verificar un ambiente: `SELECT PasswordFormat, COUNT(*) FROM aspnet_Membership GROUP BY PasswordFormat` (todo en 1).
+- **Gotcha #11 (por qué la migración no usó la API pública de Membership)**: `SqlMembershipProvider` guarda el formato **por usuario**, y `ChangePassword` re-graba con el formato y el salt que ya tenía ese usuario (`ChangePassword(x, x)` sobre un usuario Clear lo deja en `PasswordFormat = 0`). La migración calculaba el hash con el `EncodePassword` privado del provider (reflexión) y escribía directo en `aspnet_Membership`. Corolario: un usuario que quedara en Clear sigue en Clear aunque cambie la clave por cualquiera de las pantallas; habría que re-hashearlo a mano igual que hacía la migración. `CreateUser` sí usa el formato configurado.
 - **Recuperación** (`RecuperacionPasswordService`, tabla `PASSWORD_RESET_TOKENS`):
   - El token es de 256 bits (`Utils.TokenSeguro`) y en la base se guarda solo su SHA-256.
   - Solo vale el último token emitido: emitir uno invalida los pendientes del usuario.
@@ -199,7 +190,6 @@ Esto **no** es un proyecto moderno con `.csproj`/`.vbproj`. Es un **ASP.NET Webs
 | POST | `/api/auth/recuperar-password` | — | Body `{Email}`. Si el usuario existe y está habilitado, le manda por mail un link de un solo uso (`UrlRestablecerPassword?token=…`, vence a los `MinutosValidezLinkPassword`). **Siempre 200** con el mismo mensaje, exista o no el email (antes daba 404/403). 400 si falta el email; 500 `{mensaje}` si falla el envío |
 | POST | `/api/auth/restablecer-password/validar` | — | Body `{Token}`. 200 si está vigente; 400 `{mensaje}` si no existe, ya se usó, venció o el usuario está deshabilitado |
 | POST | `/api/auth/restablecer-password` | — | Body `{Token, Password}`. Fija la clave (desbloquea la cuenta si estaba bloqueada), marca `PasswordMigrada` e invalida los tokens del usuario. 400 `{mensaje}` si el token no es válido o la clave no cumple la política; 500 si falla Membership |
-| POST | `/api/admin/migrar-passwords` | JWT + rol `Administrador` | **Temporal.** Migración única Clear → Hashed conservando las claves. 404 si `MigracionPasswordsHabilitada` ≠ true; 409 si el provider no está en `Hashed`. Devuelve `{Migrados, Fallidos:[{UserName, Motivo}]}` |
 
 **Pendiente / fuera de alcance por ahora (no asumir que existe):** baja (borrado) de usuarios, y un endpoint dedicado de reseteo de contraseña ajena (hoy un Admin puede fijarla con el campo `Password` de `PUT /api/usuarios/{userName}`, además del self-service por link de `/api/auth/recuperar-password`). El alta de usuarios (`POST /api/usuarios`) y el cambio de rol (campo `Rol` del PUT) ya existen.
 

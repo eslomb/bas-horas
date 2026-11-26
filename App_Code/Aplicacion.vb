@@ -901,7 +901,7 @@ Namespace Aplicacion
         Public Sub cerrarSesion()
             FormsAuthentication.SignOut()
             Session.Abandon()
-            HttpContext.Current.Response.Redirect("~/")
+            HttpContext.Current.Response.Redirect("/")
         End Sub
 
     End Class

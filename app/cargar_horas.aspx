@@ -22,7 +22,7 @@
         <div class="panel-body">
             <h5>Se encuentra disponible en fase de desarrollo la nueva versión de BASHoras.</h5>
             <p>Próximamente quedará fuera de uso la versión actual del sistema.</p>
-            <p style="margin-top: 20px;"><a class="btn btn-info btn-md" href="../v2/" role="button">Acceder</a></p>
+            <p style="margin-top: 20px;"><a class="btn btn-info btn-md" href="/" role="button">Acceder</a></p>
         </div>
     </asp:Panel>
 

@@ -10,9 +10,11 @@ Namespace Services
         Implements IUsuarioService
 
         Private ReadOnly repo As IUsuarioRepository
+        Private ReadOnly datos As IDatosUsuarioRepository
 
-        Public Sub New(repo As IUsuarioRepository)
+        Public Sub New(repo As IUsuarioRepository, datos As IDatosUsuarioRepository)
             Me.repo = repo
+            Me.datos = datos
         End Sub
 
         Public Function ObtenerPorUserName(userName As String) As UsuarioDTO Implements IUsuarioService.ObtenerPorUserName
@@ -21,7 +23,10 @@ Namespace Services
         End Function
 
         Public Function Listar() As List(Of UsuarioDTO) Implements IUsuarioService.Listar
-            Return repo.ObtenerTodos().Select(Function(u) MapearDTO(u)).ToList()
+            Dim usuarios = repo.ObtenerTodos()
+            ' Los datos de todos los usuarios en una sola consulta (antes era uno por usuario).
+            Dim porUsuario = datos.ObtenerVarios(usuarios.Select(Function(u) u.UserName))
+            Return usuarios.Select(Function(u) MapearDTO(u, DatosDe(porUsuario, u.UserName))).ToList()
         End Function
 
         ' Mismo tope que el formulario de usuarios del frontend.
@@ -30,28 +35,28 @@ Namespace Services
         ' Equipo: usuarios cuyo Dependencia es el Legajo de quien consulta (como usuarios-dependientes.aspx, pero
         ' con comparación exacta en vez de Contains). Sin legajo no hay equipo: si no, entrarían todos los que
         ' tienen Dependencia vacía. Única definición de "equipo": la usan ListarEquipo y el alcance de los reportes.
-        ' Solo lee el Profile de cada usuario (no roles ni el DTO completo).
+        ' Una sola consulta a USER_DATA por IX_USER_DATA_Dependencia (antes leía el Profile de cada usuario).
         Public Function ListarNombresEquipo(userName As String) As List(Of String) Implements IUsuarioService.ListarNombresEquipo
-            Dim legajo = If(repo.ObtenerPerfil(userName).Legajo, "").Trim()
+            Dim legajo = If(datos.Obtener(userName).Legajo, "").Trim()
             If legajo = "" Then Return New List(Of String)
 
-            Return repo.ObtenerTodos().
-                Select(Function(u) u.UserName).
-                Where(Function(n) String.Equals(If(repo.ObtenerPerfil(n).Dependencia, "").Trim(), legajo, StringComparison.OrdinalIgnoreCase)).
+            Return datos.ObtenerUserNamesPorDependencia(legajo).
                 OrderBy(Function(n) n, StringComparer.OrdinalIgnoreCase).
                 ToList()
         End Function
 
         Public Function ListarEquipo(userName As String) As List(Of UsuarioDTO) Implements IUsuarioService.ListarEquipo
-            Return ListarNombresEquipo(userName).
+            Dim miembros = ListarNombresEquipo(userName).
                 Select(Function(n) repo.ObtenerPorUserName(n)).
                 Where(Function(u) u IsNot Nothing).
-                Select(Function(u) MapearDTO(u)).
                 ToList()
+
+            Dim porUsuario = datos.ObtenerVarios(miembros.Select(Function(u) u.UserName))
+            Return miembros.Select(Function(u) MapearDTO(u, DatosDe(porUsuario, u.UserName))).ToList()
         End Function
 
-        ' Cambia solo el PeriodoAbierto de usuarios del equipo. Se valida todo antes de escribir; los perfiles se
-        ' guardan de a uno (Profile no tiene transacción), así que un fallo a mitad deja guardados los anteriores.
+        ' Cambia solo el PeriodoAbierto de usuarios del equipo. Se valida todo antes de escribir y los cambios se
+        ' guardan en un único SaveChanges, así que es todo o nada (con Profile se guardaban de a uno).
         Public Function ActualizarPeriodosEquipo(userName As String, periodos As List(Of PeriodoEquipoInputDTO)) As ResultadoUsuario Implements IUsuarioService.ActualizarPeriodosEquipo
             If periodos Is Nothing OrElse periodos.Count = 0 Then
                 Return Invalido("Debe enviar al menos un período.")
@@ -74,17 +79,20 @@ Namespace Services
                 If p.PeriodoAbierto.Value <> miembro.PeriodoAbierto Then cambios.Add(p)
             Next
 
-            Dim guardados = 0
-            For Each p In cambios
+            If cambios.Count > 0 Then
+                Dim aGuardar As New List(Of USER_DATA)
+                For Each p In cambios
+                    Dim actual = datos.Obtener(equipo(p.UserName).UserName)
+                    actual.PeriodoAbierto = p.PeriodoAbierto.Value
+                    aGuardar.Add(actual)
+                Next
+
                 Try
-                    Dim perfil = repo.ObtenerPerfil(equipo(p.UserName).UserName)
-                    perfil.PeriodoAbierto = p.PeriodoAbierto.Value
-                    repo.ActualizarPerfil(perfil)
-                    guardados += 1
+                    datos.GuardarVarios(aGuardar)
                 Catch
-                    Return Fallo("No se pudo guardar el período de " & p.UserName & ". Se guardaron " & guardados & " de " & cambios.Count & " cambios.")
+                    Return Fallo("No se pudo guardar el período de los usuarios. No se guardó ningún cambio.")
                 End Try
-            Next
+            End If
 
             Return New ResultadoUsuario With {.Estado = ResultadoOperacionUsuario.Ok}
         End Function
@@ -173,16 +181,23 @@ Namespace Services
                 End Try
             End If
 
-            Dim perfil = repo.ObtenerPerfil(userName)
-            AplicarPerfil(perfil, input)
-            ' Clave puesta después de pasar a Hashed: ya no entra en el cambio obligatorio de claves cortas.
-            If cambiaPassword Then perfil.PasswordMigrada = True
+            Dim propios = datos.Obtener(userName)
+            AplicarDatos(propios, input)
 
             Try
-                repo.ActualizarPerfil(perfil)
+                datos.Guardar(propios)
             Catch
                 Return Fallo("Se guardaron el email, el estado y la contraseña (si se envió), pero no se pudo guardar el perfil. El rol no se modificó; reintentá la operación.")
             End Try
+
+            ' Clave puesta después de pasar a Hashed: ya no entra en el cambio obligatorio de claves cortas.
+            ' Sigue siendo una profile property, así que se marca aparte de USER_DATA.
+            If cambiaPassword Then
+                Try
+                    repo.MarcarPasswordMigrada(userName)
+                Catch
+                End Try
+            End If
 
             Try
                 repo.AsignarRolUnico(userName, rol)
@@ -238,10 +253,10 @@ Namespace Services
                 repo.ActualizarUsuario(usuario)
 
                 paso = "guardar el perfil"
-                Dim perfil = repo.ObtenerPerfil(userName)
-                AplicarPerfil(perfil, input)
-                perfil.PasswordMigrada = True
-                repo.ActualizarPerfil(perfil)
+                Dim propios = datos.Obtener(userName)
+                AplicarDatos(propios, input)
+                datos.Guardar(propios)
+                repo.MarcarPasswordMigrada(userName)
 
                 paso = "asignar el rol"
                 repo.AsignarRolUnico(userName, rol)
@@ -331,13 +346,13 @@ Namespace Services
             Return Nothing
         End Function
 
-        Private Shared Sub AplicarPerfil(perfil As ProfileCommon, input As ActualizarUsuarioInputDTO)
-            perfil.Legajo = input.Legajo
-            perfil.Modalidad = input.Modalidad
-            perfil.Centro = input.Centro
-            perfil.CUIL = input.CUIL
-            perfil.Dependencia = input.Dependencia
-            perfil.PeriodoAbierto = input.PeriodoAbierto
+        Private Shared Sub AplicarDatos(propios As USER_DATA, input As ActualizarUsuarioInputDTO)
+            propios.Legajo = input.Legajo
+            propios.Modalidad = input.Modalidad
+            propios.Centro = input.Centro
+            propios.CUIL = input.CUIL
+            propios.Dependencia = input.Dependencia
+            propios.PeriodoAbierto = input.PeriodoAbierto
         End Sub
 
         Private Shared Function ResultadoPorEstadoCreacion(estado As MembershipCreateStatus) As ResultadoUsuario
@@ -360,6 +375,12 @@ Namespace Services
         ' El alta falló después de CreateUser: se intenta borrar el usuario para no dejarlo a medias.
         Private Function RevertirAlta(userName As String, paso As String) As ResultadoUsuario
             Dim borrado As Boolean
+
+            ' Membership.DeleteUser se lleva el Profile y los roles, pero no la fila de USER_DATA.
+            Try
+                datos.Eliminar(userName)
+            Catch
+            End Try
 
             Try
                 borrado = repo.EliminarUsuario(userName)
@@ -387,8 +408,20 @@ Namespace Services
             Return New ResultadoUsuario With {.Estado = ResultadoOperacionUsuario.Fallo, .Mensaje = mensaje}
         End Function
 
+        ' ObtenerVarios trae una entrada por usuario pedido; el Obtener es solo una red de seguridad.
+        Private Function DatosDe(porUsuario As Dictionary(Of String, USER_DATA), userName As String) As USER_DATA
+            Dim propios As USER_DATA = Nothing
+            If userName IsNot Nothing AndAlso porUsuario.TryGetValue(userName.Trim(), propios) Then Return propios
+            Return datos.Obtener(userName)
+        End Function
+
         Private Function MapearDTO(usuario As MembershipUser) As UsuarioDTO
-            Dim perfil = repo.ObtenerPerfil(usuario.UserName)
+            Return MapearDTO(usuario, datos.Obtener(usuario.UserName))
+        End Function
+
+        ' Los textos sin dato se devuelven como "" y no como null: en USER_DATA son NULL, pero las
+        ' profile properties tenían defaultValue="" y el frontend ya recibía la cadena vacía.
+        Private Function MapearDTO(usuario As MembershipUser, propios As USER_DATA) As UsuarioDTO
             Dim roles = repo.ObtenerRoles(usuario.UserName)
 
             Return New UsuarioDTO With {
@@ -396,12 +429,12 @@ Namespace Services
                 .Email = usuario.Email,
                 .IsApproved = usuario.IsApproved,
                 .Comentario = usuario.Comment,
-                .Legajo = perfil.Legajo,
-                .Modalidad = perfil.Modalidad,
-                .PeriodoAbierto = perfil.PeriodoAbierto,
-                .Centro = perfil.Centro,
-                .CUIL = perfil.CUIL,
-                .Dependencia = perfil.Dependencia,
+                .Legajo = If(propios.Legajo, ""),
+                .Modalidad = propios.Modalidad,
+                .PeriodoAbierto = propios.PeriodoAbierto,
+                .Centro = If(propios.Centro, ""),
+                .CUIL = If(propios.CUIL, ""),
+                .Dependencia = If(propios.Dependencia, ""),
                 .Roles = roles.ToList(),
                 .PuedeGestionarRemuneraciones = AccesoRemuneraciones.PuedeGestionarRemuneraciones(
                     usuario.UserName, roles.Contains(Aplicacion.Grupos.Administrador, StringComparer.OrdinalIgnoreCase))

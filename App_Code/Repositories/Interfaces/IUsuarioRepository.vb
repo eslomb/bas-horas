@@ -11,11 +11,12 @@ Namespace Repositories.Interfaces
         Function ExisteRol(rol As String) As Boolean
         Function ObtenerUsuariosEnRol(rol As String) As String()
         Sub AsignarRolUnico(userName As String, rol As String)
-        Function ObtenerPerfil(userName As String) As ProfileCommon
         Sub ActualizarUsuario(usuario As MembershipUser)
-        Sub ActualizarPerfil(perfil As ProfileCommon)
         Function CambiarPassword(userName As String, passwordActual As String, passwordNueva As String) As Boolean
         Function ForzarNuevaPassword(userName As String, nuevaPassword As String) As Boolean
+        ' Lo unico que sigue viviendo en las profile properties de Membership: los demas datos de
+        ' usuario estan en USER_DATA (ver IDatosUsuarioRepository).
+        Function EsPasswordMigrada(userName As String) As Boolean
         Sub MarcarPasswordMigrada(userName As String)
     End Interface
 End Namespace

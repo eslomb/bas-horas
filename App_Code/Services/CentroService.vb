@@ -11,11 +11,11 @@ Namespace Services
         Private Const LongitudMaximaNombre As Integer = 50
 
         Private ReadOnly repo As ICentroRepository
-        Private ReadOnly usuarioRepo As IUsuarioRepository
+        Private ReadOnly datosUsuario As IDatosUsuarioRepository
 
-        Public Sub New(repo As ICentroRepository, usuarioRepo As IUsuarioRepository)
+        Public Sub New(repo As ICentroRepository, datosUsuario As IDatosUsuarioRepository)
             Me.repo = repo
-            Me.usuarioRepo = usuarioRepo
+            Me.datosUsuario = datosUsuario
         End Sub
 
         Public Function Listar() As List(Of CentroDTO) Implements ICentroService.Listar
@@ -112,14 +112,11 @@ Namespace Services
             Return New ResultadoCentro With {.Estado = ResultadoOperacionCentro.Ok}
         End Function
 
-        ' El centro de un usuario vive en su Profile de Membership (sin FK en la base),
-        ' así que hay que revisar el perfil de cada usuario.
+        ' El centro de un usuario está en USER_DATA y no hay FK en la base, así que la dependencia
+        ' se chequea a mano. Antes había que leer el Profile de cada usuario; ahora es una sola
+        ' consulta por IX_USER_DATA_Centro.
         Private Function TieneUsuarios(codigo As String) As Boolean
-            Return usuarioRepo.ObtenerTodos().Any(
-                Function(u)
-                    Dim centro = usuarioRepo.ObtenerPerfil(u.UserName).Centro
-                    Return Not String.IsNullOrEmpty(centro) AndAlso centro.Trim().Equals(codigo.Trim(), StringComparison.OrdinalIgnoreCase)
-                End Function)
+            Return datosUsuario.ExisteConCentro(codigo)
         End Function
 
         Private Shared Function Invalido(mensaje As String) As ResultadoCentro

@@ -82,16 +82,14 @@ Namespace Repositories.Membership
             Next
         End Sub
 
-        Public Function ObtenerPerfil(userName As String) As ProfileCommon Implements IUsuarioRepository.ObtenerPerfil
+        ' Privado a proposito: ProfileCommon ya no sale de esta clase. De las viejas profile
+        ' properties solo queda PasswordMigrada; el resto esta en la tabla USER_DATA.
+        Private Shared Function ObtenerPerfil(userName As String) As ProfileCommon
             Return CType(ProfileBase.Create(userName, True), ProfileCommon)
         End Function
 
         Public Sub ActualizarUsuario(usuario As MembershipUser) Implements IUsuarioRepository.ActualizarUsuario
             System.Web.Security.Membership.UpdateUser(usuario)
-        End Sub
-
-        Public Sub ActualizarPerfil(perfil As ProfileCommon) Implements IUsuarioRepository.ActualizarPerfil
-            perfil.Save()
         End Sub
 
         Public Function CambiarPassword(userName As String, passwordActual As String, passwordNueva As String) As Boolean Implements IUsuarioRepository.CambiarPassword
@@ -114,6 +112,10 @@ Namespace Repositories.Membership
 
         ' Profile.PasswordMigrada = True: la clave se fijó después de pasar a Hashed, así que ya no entra
         ' en el cambio obligatorio de claves cortas (ForzarCambioPasswordCorta).
+        Public Function EsPasswordMigrada(userName As String) As Boolean Implements IUsuarioRepository.EsPasswordMigrada
+            Return ObtenerPerfil(userName).PasswordMigrada
+        End Function
+
         Public Sub MarcarPasswordMigrada(userName As String) Implements IUsuarioRepository.MarcarPasswordMigrada
             Dim perfil = ObtenerPerfil(userName)
             If perfil.PasswordMigrada Then Return

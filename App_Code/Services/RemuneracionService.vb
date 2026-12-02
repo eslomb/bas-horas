@@ -25,10 +25,12 @@ Namespace Services
 
         Private ReadOnly repo As IRemuneracionRepository
         Private ReadOnly usuarios As IUsuarioRepository
+        Private ReadOnly datosUsuario As IDatosUsuarioRepository
 
-        Public Sub New(repo As IRemuneracionRepository, usuarios As IUsuarioRepository)
+        Public Sub New(repo As IRemuneracionRepository, usuarios As IUsuarioRepository, datosUsuario As IDatosUsuarioRepository)
             Me.repo = repo
             Me.usuarios = usuarios
+            Me.datosUsuario = datosUsuario
         End Sub
 
         ' ---------------------------------------------------------------- CRUD
@@ -145,16 +147,20 @@ Namespace Services
 
             Dim ultimas = UltimasRemuneraciones()
 
-            Dim filas = usuarios.ObtenerTodos().
+            Dim activos = usuarios.ObtenerTodos().
                 Where(Function(u) u.IsApproved).
                 OrderBy(Function(u) u.UserName).
-                ToList().
+                ToList()
+
+            Dim legajosActivos = LegajosDe(activos.Select(Function(u) u.UserName))
+
+            Dim filas = activos.
                 Select(Function(u) New RemuneracionPlantillaFilaDTO With {
                     .Anio = anioEfectivo,
                     .Mes = mesEfectivo,
                     .Usuario = u.UserName,
                     .Remuneracion = ValorODefecto(ultimas, u.UserName),
-                    .Legajo = LegajoDePerfil(u.UserName)
+                    .Legajo = ValorODefecto(legajosActivos, u.UserName)
                 }).
                 ToList()
 
@@ -412,11 +418,8 @@ Namespace Services
                 ThenBy(Function(r) r.Usuario).
                 ToList()
 
-            ' Un Profile por usuario único, no por fila.
-            Dim legajos As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase)
-            For Each u In filas.Select(Function(r) r.Usuario).Where(Function(x) Not String.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase)
-                legajos(u) = LegajoDePerfil(u)
-            Next
+            ' Los legajos de todos los usuarios de la consulta, en un solo viaje a USER_DATA.
+            Dim legajos = LegajosDe(filas.Select(Function(r) r.Usuario))
 
             Return filas.Select(Function(r) MapearDTO(r, ValorODefecto(legajos, r.Usuario))).ToList()
         End Function
@@ -434,12 +437,31 @@ Namespace Services
             Return ultimas
         End Function
 
+        ' El Legajo sale de USER_DATA, no de la columna REMUNERACIONES.Legajo (que queda en NULL).
+        ' Se devuelve "" y no Nothing cuando el usuario no tiene legajo, porque es lo que daba la
+        ' profile property (defaultValue="") y es lo que el frontend ya venía recibiendo.
         Private Function LegajoDePerfil(usuario As String) As String
             Try
-                Return usuarios.ObtenerPerfil(usuario).Legajo
+                Return If(datosUsuario.Obtener(usuario).Legajo, "")
             Catch
                 Return Nothing
             End Try
+        End Function
+
+        Private Function LegajosDe(nombres As IEnumerable(Of String)) As Dictionary(Of String, String)
+            Dim legajos As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase)
+            Dim pedidos = nombres.Where(Function(x) Not String.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase).ToList()
+            If pedidos.Count = 0 Then Return legajos
+
+            Try
+                Dim porUsuario = datosUsuario.ObtenerVarios(pedidos)
+                For Each u In pedidos
+                    Dim propios As USER_DATA = Nothing
+                    legajos(u) = If(porUsuario.TryGetValue(u.Trim(), propios), If(propios.Legajo, ""), "")
+                Next
+            Catch
+            End Try
+            Return legajos
         End Function
 
         Private Shared Function ValorODefecto(Of T)(diccionario As Dictionary(Of String, T), clave As String) As T

@@ -139,6 +139,18 @@
         </EntityType>
         <!--Errores durante la generación:
 advertencia 6002: La tabla o vista 'BASHoras.dbo.vRegistros' no tiene definida ninguna clave principal. Se ha inferido la clave y la definición se creado como una vista o tabla de solo lectura.-->
+        <EntityType Name="USER_DATA">
+          <Key>
+            <PropertyRef Name="UserName" />
+          </Key>
+          <Property Name="UserName" Type="nvarchar" MaxLength="256" Nullable="false" />
+          <Property Name="Legajo" Type="nvarchar" MaxLength="50" />
+          <Property Name="Modalidad" Type="decimal" Precision="5" Scale="2" Nullable="false" />
+          <Property Name="Centro" Type="varchar" MaxLength="50" />
+          <Property Name="CUIL" Type="nvarchar" MaxLength="20" />
+          <Property Name="PeriodoAbierto" Type="smallint" Nullable="false" />
+          <Property Name="Dependencia" Type="nvarchar" MaxLength="50" />
+        </EntityType>
         <EntityType Name="vRegistros">
           <Key>
             <PropertyRef Name="IDReg" />
@@ -236,6 +248,7 @@ advertencia 6002: La tabla o vista 'BASHoras.dbo.vRegistros' no tiene definida n
           <EntitySet Name="REGISTROS" EntityType="Self.REGISTROS" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="REMUNERACIONES" EntityType="Self.REMUNERACIONES" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="REPORTES" EntityType="Self.REPORTES" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="USER_DATA" EntityType="Self.USER_DATA" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="vRegistros" EntityType="Self.vRegistros" store:Type="Views" store:Schema="dbo">
             <DefiningQuery>SELECT 
     [vRegistros].[IDReg] AS [IDReg], 
@@ -315,6 +328,7 @@ advertencia 6002: La tabla o vista 'BASHoras.dbo.vRegistros' no tiene definida n
           <EntitySet Name="PASSWORD_RESET_TOKENS" EntityType="BASHorasModel.PASSWORD_RESET_TOKENS" />
           <EntitySet Name="vRegistros" EntityType="BASHorasModel.vRegistros" />
           <EntitySet Name="FEEDBACK" EntityType="BASHorasModel.FEEDBACK" />
+          <EntitySet Name="USER_DATA" EntityType="BASHorasModel.USER_DATA" />
         </EntityContainer>
         <EntityType Name="PAISES">
           <Key>
@@ -475,11 +489,11 @@ advertencia 6002: La tabla o vista 'BASHoras.dbo.vRegistros' no tiene definida n
           <Property Type="Int32" Name="HORAS" Nullable="false" />
           <Property Type="Int32" Name="MINUTOS" Nullable="false" />
           <Property Type="String" Name="OBSERVACIONES" Nullable="true" MaxLength="400" />
-          <Property Type="Int32" Name="LEGAJO" Nullable="true" />
-          <Property Type="Int32" Name="JORNADA" Nullable="true" />
-          <Property Type="Int32" Name="CENTRO" Nullable="true" />
+          <Property Type="String" Name="LEGAJO" Nullable="true" MaxLength="50" />
+          <Property Type="Decimal" Name="JORNADA" Nullable="true" Precision="5" Scale="2" />
+          <Property Type="String" Name="CENTRO" Nullable="true" MaxLength="50" />
           <Property Type="Decimal" Name="REMUNERACION" Nullable="true" Precision="18" Scale="2" />
-          <Property Type="Int32" Name="CUIL" Nullable="true" />
+          <Property Type="String" Name="CUIL" Nullable="true" MaxLength="20" />
         </ComplexType>
         <EntityType Name="MONITOREO">
           <Key>
@@ -543,6 +557,18 @@ advertencia 6002: La tabla o vista 'BASHoras.dbo.vRegistros' no tiene definida n
           <Property Name="Tipo" Type="String" Nullable="false" MaxLength="20" FixedLength="false" Unicode="false" />
           <Property Name="Fecha" Type="DateTime" Nullable="false" Precision="3" annotation:StoreGeneratedPattern="Computed" />
           <Property Name="Respuesta" Type="String" MaxLength="Max" FixedLength="false" Unicode="true" />
+        </EntityType>
+        <EntityType Name="USER_DATA">
+          <Key>
+            <PropertyRef Name="UserName" />
+          </Key>
+          <Property Name="UserName" Type="String" Nullable="false" MaxLength="256" FixedLength="false" Unicode="true" />
+          <Property Name="Legajo" Type="String" MaxLength="50" FixedLength="false" Unicode="true" />
+          <Property Name="Modalidad" Type="Decimal" Nullable="false" Precision="5" Scale="2" />
+          <Property Name="Centro" Type="String" MaxLength="50" FixedLength="false" Unicode="false" />
+          <Property Name="CUIL" Type="String" MaxLength="20" FixedLength="false" Unicode="true" />
+          <Property Name="PeriodoAbierto" Type="Int16" Nullable="false" />
+          <Property Name="Dependencia" Type="String" MaxLength="50" FixedLength="false" Unicode="true" />
         </EntityType>
       </Schema>
     </edmx:ConceptualModels>
@@ -745,6 +771,19 @@ advertencia 6002: La tabla o vista 'BASHoras.dbo.vRegistros' no tiene definida n
                 <ScalarProperty Name="Email" ColumnName="Email" />
                 <ScalarProperty Name="Usuario" ColumnName="Usuario" />
                 <ScalarProperty Name="IDFeedback" ColumnName="IDFeedback" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="USER_DATA">
+            <EntityTypeMapping TypeName="BASHorasModel.USER_DATA">
+              <MappingFragment StoreEntitySet="USER_DATA">
+                <ScalarProperty Name="Dependencia" ColumnName="Dependencia" />
+                <ScalarProperty Name="PeriodoAbierto" ColumnName="PeriodoAbierto" />
+                <ScalarProperty Name="CUIL" ColumnName="CUIL" />
+                <ScalarProperty Name="Centro" ColumnName="Centro" />
+                <ScalarProperty Name="Modalidad" ColumnName="Modalidad" />
+                <ScalarProperty Name="Legajo" ColumnName="Legajo" />
+                <ScalarProperty Name="UserName" ColumnName="UserName" />
               </MappingFragment>
             </EntityTypeMapping>
           </EntitySetMapping>

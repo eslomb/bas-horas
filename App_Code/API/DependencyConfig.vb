@@ -28,6 +28,7 @@ Public Module DependencyConfig
         builder.RegisterType(Of ReporteGuardadoRepository)().As(Of IReporteGuardadoRepository)().InstancePerRequest()
         builder.RegisterType(Of RemuneracionRepository)().As(Of IRemuneracionRepository)().InstancePerRequest()
         builder.RegisterType(Of UsuarioRepository)().As(Of IUsuarioRepository)().InstancePerRequest()
+        builder.RegisterType(Of DatosUsuarioRepository)().As(Of IDatosUsuarioRepository)().InstancePerRequest()
         builder.RegisterType(Of NotificadorUsuarios)().As(Of INotificadorUsuarios)().InstancePerRequest()
         builder.RegisterType(Of PasswordResetTokenRepository)().As(Of IPasswordResetTokenRepository)().InstancePerRequest()
         builder.RegisterType(Of FeedbackRepository)().As(Of IFeedbackRepository)().InstancePerRequest()

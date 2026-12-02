@@ -11,13 +11,14 @@ Namespace Services
     Public Class CostoService
         Implements ICostoService
 
-        ' Tope del período: se trae cada registro y se lee el Profile de cada usuario del período.
+        ' Tope del período: se trae cada registro del rango (los datos de los usuarios ya salen de
+        ' USER_DATA en una sola consulta, pero los registros siguen viniendo todos).
         Private Const MaxDiasPeriodo As Integer = 366
 
         Private ReadOnly registros As IRegistroRepository
         Private ReadOnly actividades As IActividadRepository
         Private ReadOnly centros As ICentroRepository
-        Private ReadOnly usuarios As IUsuarioRepository
+        Private ReadOnly datosUsuario As IDatosUsuarioRepository
         Private ReadOnly remuneraciones As IRemuneracionRepository
         Private ReadOnly diasHabiles As IDiaHabilRepository
 
@@ -31,7 +32,7 @@ Namespace Services
             Public Property Minutos As Integer
         End Class
 
-        ' Lo que se usa del Profile de cada usuario.
+        ' Lo que se usa de USER_DATA para valorizar.
         Private Class DatosPerfil
             Public Jornada As Decimal
             Public Centro As String
@@ -40,13 +41,13 @@ Namespace Services
         Public Sub New(registros As IRegistroRepository,
                        actividades As IActividadRepository,
                        centros As ICentroRepository,
-                       usuarios As IUsuarioRepository,
+                       datosUsuario As IDatosUsuarioRepository,
                        remuneraciones As IRemuneracionRepository,
                        diasHabiles As IDiaHabilRepository)
             Me.registros = registros
             Me.actividades = actividades
             Me.centros = centros
-            Me.usuarios = usuarios
+            Me.datosUsuario = datosUsuario
             Me.remuneraciones = remuneraciones
             Me.diasHabiles = diasHabiles
         End Sub
@@ -200,16 +201,21 @@ Namespace Services
             Return resultado
         End Function
 
-        ' Jornada (Profile.Modalidad) y centro de cada usuario del período, una lectura de Profile por usuario.
-        ' El centro es el actual del perfil: si un usuario cambió de centro, todas sus horas van al nuevo.
+        ' Jornada (Modalidad) y centro de cada usuario del período, en una sola consulta a USER_DATA.
+        ' El centro es el actual del usuario: si alguien cambió de centro, todas sus horas van al nuevo.
         Private Function CargarPerfiles(filas As List(Of FilaCosto)) As Dictionary(Of String, DatosPerfil)
             Dim resultado As New Dictionary(Of String, DatosPerfil)(StringComparer.OrdinalIgnoreCase)
-            For Each u In filas.Select(Function(f) f.Usuario).
+            Dim pedidos = filas.Select(Function(f) f.Usuario).
                                 Where(Function(x) Not String.IsNullOrWhiteSpace(x)).
-                                Distinct(StringComparer.OrdinalIgnoreCase)
-                Dim perfil = usuarios.ObtenerPerfil(u)
-                If perfil IsNot Nothing Then
-                    resultado(u) = New DatosPerfil With {.Jornada = perfil.Modalidad, .Centro = If(perfil.Centro, "").Trim()}
+                                Distinct(StringComparer.OrdinalIgnoreCase).
+                                ToList()
+            If pedidos.Count = 0 Then Return resultado
+
+            Dim porUsuario = datosUsuario.ObtenerVarios(pedidos)
+            For Each u In pedidos
+                Dim propios As USER_DATA = Nothing
+                If porUsuario.TryGetValue(u.Trim(), propios) Then
+                    resultado(u) = New DatosPerfil With {.Jornada = propios.Modalidad, .Centro = If(propios.Centro, "").Trim()}
                 End If
             Next
             Return resultado

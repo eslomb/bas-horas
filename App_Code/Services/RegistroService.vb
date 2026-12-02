@@ -16,17 +16,17 @@ Namespace Services
         Private ReadOnly feriados As IFeriadoRepository
         Private ReadOnly productos As IProductoRepository
         Private ReadOnly actividades As IActividadRepository
-        Private ReadOnly usuarios As IUsuarioRepository
+        Private ReadOnly datosUsuario As IDatosUsuarioRepository
 
         Public Sub New(repo As IRegistroRepository, configuraciones As IConfiguracionRepository,
                        feriados As IFeriadoRepository, productos As IProductoRepository,
-                       actividades As IActividadRepository, usuarios As IUsuarioRepository)
+                       actividades As IActividadRepository, datosUsuario As IDatosUsuarioRepository)
             Me.repo = repo
             Me.configuraciones = configuraciones
             Me.feriados = feriados
             Me.productos = productos
             Me.actividades = actividades
-            Me.usuarios = usuarios
+            Me.datosUsuario = datosUsuario
         End Sub
 
         Public Function Listar(usuario As String, desde As Date, hasta As Date, pagina As Integer, tamanioPagina As Integer) As ResultadoPaginado(Of RegistroDTO) Implements IRegistroService.Listar
@@ -294,9 +294,8 @@ Namespace Services
         Private Function CalcularFechaDesde(usuario As String, hoy As Date) As Date
             Dim gracia = If(hoy.Day < 8, 7, 0)
 
-            Dim periodoAbierto As Integer = 0
-            Dim perfil = usuarios.ObtenerPerfil(usuario)
-            If perfil IsNot Nothing Then periodoAbierto = perfil.PeriodoAbierto
+            ' Obtener nunca devuelve Nothing: sin fila trae el período por defecto.
+            Dim periodoAbierto As Integer = datosUsuario.Obtener(usuario).PeriodoAbierto
 
             Dim baseDias = If(periodoAbierto > 0, periodoAbierto, gracia)
 

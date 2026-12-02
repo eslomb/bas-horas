@@ -126,6 +126,16 @@ Partial Public Class REPORTES
     Public Property DeCentro As String
 
 End Class
+Partial Public Class USER_DATA
+    Public Property UserName As String
+    Public Property Legajo As String
+    Public Property Modalidad As Decimal
+    Public Property Centro As String
+    Public Property CUIL As String
+    Public Property PeriodoAbierto As Short
+    Public Property Dependencia As String
+
+End Class
 Partial Public Class vRegistros
     Public Property IDReg As Integer
     Public Property idProducto As Integer
@@ -162,10 +172,10 @@ Partial Public Class spReporteGeneral_Result
     Public Property HORAS As Integer
     Public Property MINUTOS As Integer
     Public Property OBSERVACIONES As String
-    Public Property LEGAJO As Nullable(Of Integer)
-    Public Property JORNADA As Nullable(Of Integer)
-    Public Property CENTRO As Nullable(Of Integer)
+    Public Property LEGAJO As String
+    Public Property JORNADA As Nullable(Of Decimal)
+    Public Property CENTRO As String
     Public Property REMUNERACION As Nullable(Of Decimal)
-    Public Property CUIL As Nullable(Of Integer)
+    Public Property CUIL As String
 
 End Class

@@ -116,7 +116,7 @@ Public Class Correo
         Nombre = ""
         De = "Buenos Aires Software <respuestaautomatica@bas.com.ar>"
         Para = "atencionalcliente@bas.com.ar"
-        Asunto = "web soporte"
+        Asunto = "BASHoras"
         Html = True
         Prioridad = MailPriority.Normal
         msg = New MailMessage()

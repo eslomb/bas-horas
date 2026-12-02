@@ -95,7 +95,7 @@ Namespace Services
             Dim minimo = Math.Max(LongitudMinimaSegura, System.Web.Security.Membership.MinRequiredPasswordLength)
             If If(password, "").Length >= minimo Then Return False
 
-            Return Not usuarios.ObtenerPerfil(userName).PasswordMigrada
+            Return Not usuarios.EsPasswordMigrada(userName)
         End Function
 
         Public Function EmitirTokenCambioObligatorio(userName As String) As String Implements IRecuperacionPasswordService.EmitirTokenCambioObligatorio

@@ -11,6 +11,8 @@ Namespace Services
     '      Avanzado      -> los propios y los de su equipo (403 si DeUsuario está fuera; DeCentro se ignora).
     '      Administrador -> todos (o solo DeUsuario si el reporte lo define), filtrado por DeCentro si lo tiene.
     '  - Qué campos ve (nivel): Basico < Avanzado (Avanzado/Administrador) < Full (usuarios de Utils.AccesoRemuneraciones).
+    ' Legajo, CUIL, Jornada y Centro los trae el propio SP desde USER_DATA (antes venían en NULL y
+    ' había que leer el Profile de cada usuario, uno por uno).
     Public Class ReporteRegistrosService
         Implements IReporteRegistrosService
 
@@ -19,20 +21,17 @@ Namespace Services
 
         Private ReadOnly reportes As IReporteGuardadoRepository
         Private ReadOnly reporteGeneral As IReporteGeneralRepository
-        Private ReadOnly usuarios As IUsuarioRepository
         Private ReadOnly remuneraciones As IRemuneracionRepository
         Private ReadOnly diasHabiles As IDiaHabilRepository
         Private ReadOnly alcanceReportes As IReporteAlcanceService
 
         Public Sub New(reportes As IReporteGuardadoRepository,
                        reporteGeneral As IReporteGeneralRepository,
-                       usuarios As IUsuarioRepository,
                        remuneraciones As IRemuneracionRepository,
                        diasHabiles As IDiaHabilRepository,
                        alcanceReportes As IReporteAlcanceService)
             Me.reportes = reportes
             Me.reporteGeneral = reporteGeneral
-            Me.usuarios = usuarios
             Me.remuneraciones = remuneraciones
             Me.diasHabiles = diasHabiles
             Me.alcanceReportes = alcanceReportes
@@ -41,7 +40,6 @@ Namespace Services
         ' Resultado de Preparar: filas ya filtradas por rol y centro, listas para paginar/mapear.
         Private Class Consulta
             Public Filas As List(Of spReporteGeneral_Result)
-            Public Perfiles As Dictionary(Of String, ProfileCommon)
             Public Nivel As NivelDetalleReporte
             Public Titulo As String
         End Class
@@ -59,13 +57,11 @@ Namespace Services
                 Take(tamanioPagina).
                 ToList()
 
-            ' Perfiles y mapeo solo para la página pedida.
-            CargarPerfiles(consulta.Perfiles, filasPagina)
-
+            ' Mapeo solo para la página pedida (los datos del usuario ya vienen en cada fila del SP).
             Return New ResultadoReporte With {
                 .Estado = ResultadoOperacionReporte.Ok,
                 .Registros = New DTOs.ResultadoPaginado(Of RegistroReporteBasicoDTO) With {
-                    .Items = Mapear(filasPagina, consulta.Perfiles, consulta.Nivel),
+                    .Items = Mapear(filasPagina, consulta.Nivel),
                     .TotalRegistros = consulta.Filas.Count,
                     .Pagina = pagina,
                     .TamanioPagina = tamanioPagina
@@ -79,10 +75,8 @@ Namespace Services
             Dim rechazo = Preparar(id, usuario, consulta)
             If rechazo IsNot Nothing Then Return rechazo
 
-            CargarPerfiles(consulta.Perfiles, consulta.Filas)
-
             Try
-                Dim registros = Mapear(consulta.Filas, consulta.Perfiles, consulta.Nivel)
+                Dim registros = Mapear(consulta.Filas, consulta.Nivel)
                 Return New ResultadoReporte With {
                     .Estado = ResultadoOperacionReporte.Ok,
                     .Archivo = ExportadorExcel.Generar(registros, TipoDTO(consulta.Nivel), "Registros", ColumnasExcelPrimero),
@@ -134,19 +128,15 @@ Namespace Services
                 filas = filas.Where(Function(f) alcance.Permite(f.USUARIO)).ToList()
             End If
 
-            Dim perfiles As New Dictionary(Of String, ProfileCommon)(StringComparer.OrdinalIgnoreCase)
-
             ' DeCentro solo cuenta para el Administrador (a los demás se les ignora aunque el reporte guardado lo traiga).
-            ' Es el único filtro que necesita el Profile de todos los usuarios, no solo los de la página.
+            ' El centro de cada fila lo trae el SP desde USER_DATA; es el centro actual del usuario.
             If alcance.EsAdministrador AndAlso Not String.IsNullOrWhiteSpace(reporte.DeCentro) Then
-                CargarPerfiles(perfiles, filas)
                 Dim centros As New HashSet(Of String)(reporte.DeCentro.Replace(" ", "").Split(","c), StringComparer.OrdinalIgnoreCase)
-                filas = filas.Where(Function(f) centros.Contains(CentroDe(f.USUARIO, perfiles))).ToList()
+                filas = filas.Where(Function(f) centros.Contains(If(f.CENTRO, "").Trim())).ToList()
             End If
 
             consulta = New Consulta With {
                 .Filas = filas,
-                .Perfiles = perfiles,
                 .Nivel = DeterminarNivel(usuario, alcance.EsAdministrador OrElse alcance.EsAvanzado),
                 .Titulo = reporte.Titulo
             }
@@ -167,32 +157,7 @@ Namespace Services
             End Select
         End Function
 
-        ' Un Profile por usuario único, no por fila; solo los que todavía no están en el diccionario.
-        Private Sub CargarPerfiles(perfiles As Dictionary(Of String, ProfileCommon), filas As List(Of spReporteGeneral_Result))
-            Dim pendientes = filas.
-                Select(Function(f) f.USUARIO).
-                Where(Function(x) Not String.IsNullOrWhiteSpace(x) AndAlso Not perfiles.ContainsKey(x)).
-                Distinct(StringComparer.OrdinalIgnoreCase).
-                ToList()
-
-            For Each u In pendientes
-                perfiles(u) = usuarios.ObtenerPerfil(u)
-            Next
-        End Sub
-
-        Private Shared Function PerfilDe(usuario As String, perfiles As Dictionary(Of String, ProfileCommon)) As ProfileCommon
-            Dim perfil As ProfileCommon = Nothing
-            If usuario IsNot Nothing Then perfiles.TryGetValue(usuario, perfil)
-            Return perfil
-        End Function
-
-        Private Shared Function CentroDe(usuario As String, perfiles As Dictionary(Of String, ProfileCommon)) As String
-            Dim perfil = PerfilDe(usuario, perfiles)
-            Return If(perfil IsNot Nothing, perfil.Centro, Nothing)
-        End Function
-
         Private Function Mapear(filas As List(Of spReporteGeneral_Result),
-                                perfiles As Dictionary(Of String, ProfileCommon),
                                 nivel As NivelDetalleReporte) As List(Of RegistroReporteBasicoDTO)
             ' Remuneraciones y días hábiles solo hacen falta para el nivel Full.
             Dim diasPorMes As Dictionary(Of Integer, Integer) = Nothing
@@ -205,12 +170,11 @@ Namespace Services
             Dim lista As New List(Of RegistroReporteBasicoDTO)(filas.Count)
 
             For Each f In filas
-                Dim perfil = PerfilDe(f.USUARIO, perfiles)
                 Dim dto = CType(Activator.CreateInstance(TipoDTO(nivel)), RegistroReporteBasicoDTO)
 
                 dto.IDReg = f.IDReg
                 dto.FechaActividad = f.FECHA_ACTIVIDAD
-                dto.Centro = If(perfil IsNot Nothing, perfil.Centro, Nothing)
+                dto.Centro = f.CENTRO
                 dto.CodActividad = f.COD_ACTIVIDAD
                 dto.Actividad = f.ACTIVIDAD
                 dto.Pais = f.PAIS
@@ -223,11 +187,9 @@ Namespace Services
                 Dim avanzado = TryCast(dto, RegistroReporteAvanzadoDTO)
                 If avanzado IsNot Nothing Then
                     avanzado.Usuario = f.USUARIO
-                    If perfil IsNot Nothing Then
-                        avanzado.Legajo = perfil.Legajo
-                        avanzado.CUIL = perfil.CUIL
-                        avanzado.Jornada = perfil.Modalidad
-                    End If
+                    avanzado.Legajo = f.LEGAJO
+                    avanzado.CUIL = f.CUIL
+                    avanzado.Jornada = f.JORNADA
                 End If
 
                 Dim full = TryCast(dto, RegistroReporteFullDTO)

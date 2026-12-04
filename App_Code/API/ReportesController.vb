@@ -63,9 +63,12 @@ Public Class ReportesController
 
     ' Registros del reporte, paginados. Qué registros y qué campos se devuelven depende del rol/usuario (ver ReporteRegistrosService).
     ' Mismas reglas de paginado que GET api/registros: valores fuera de rango se ajustan en vez de dar 400.
+    ' orden (FechaActividad, Actividad, CodActividad, Producto, Centro, Usuario; otro valor o vacío = FechaActividad) y desc (default true) solo afectan
+    ' a este endpoint: /exportar mantiene el orden del SP.
     <HttpGet>
     <Route("api/reportes/{id:guid}/registros")>
-    Public Function ObtenerRegistros(id As Guid, Optional pagina As Integer = 1, Optional tamanioPagina As Integer = TamanioPaginaPorDefecto) As IHttpActionResult
+    Public Function ObtenerRegistros(id As Guid, Optional pagina As Integer = 1, Optional tamanioPagina As Integer = TamanioPaginaPorDefecto,
+                                     Optional orden As String = Nothing, Optional desc As Boolean = True) As IHttpActionResult
         Dim usuario = ObtenerUsuarioActual()
         If String.IsNullOrEmpty(usuario) Then Return Unauthorized()
 
@@ -73,7 +76,7 @@ Public Class ReportesController
         If tamanioPagina < 1 Then tamanioPagina = TamanioPaginaPorDefecto
         If tamanioPagina > TamanioPaginaMaximo Then tamanioPagina = TamanioPaginaMaximo
 
-        Dim resultado = servicioRegistros.ObtenerRegistros(id, usuario, pagina, tamanioPagina)
+        Dim resultado = servicioRegistros.ObtenerRegistros(id, usuario, pagina, tamanioPagina, orden, desc)
 
         Select Case resultado.Estado
             Case ResultadoOperacionReporte.NoEncontrado

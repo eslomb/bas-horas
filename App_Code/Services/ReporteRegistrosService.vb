@@ -44,15 +44,14 @@ Namespace Services
             Public Titulo As String
         End Class
 
-        Public Function ObtenerRegistros(id As Guid, usuario As String, pagina As Integer, tamanioPagina As Integer) As ResultadoReporte Implements IReporteRegistrosService.ObtenerRegistros
+        Public Function ObtenerRegistros(id As Guid, usuario As String, pagina As Integer, tamanioPagina As Integer,
+                                         orden As String, descendente As Boolean) As ResultadoReporte Implements IReporteRegistrosService.ObtenerRegistros
             Dim consulta As Consulta = Nothing
             Dim rechazo = Preparar(id, usuario, consulta)
             If rechazo IsNot Nothing Then Return rechazo
 
-            ' Orden determinista antes de paginar (mismo que el dashboard), para no repetir ni saltear filas entre páginas.
-            Dim filasPagina = consulta.Filas.
-                OrderByDescending(Function(f) f.FECHA_ACTIVIDAD).
-                ThenByDescending(Function(f) f.IDReg).
+            ' Ordenar antes de paginar, con desempate determinista, para no repetir ni saltear filas entre páginas.
+            Dim filasPagina = Ordenar(consulta.Filas, orden, descendente, consulta.Nivel).
                 Skip((pagina - 1) * tamanioPagina).
                 Take(tamanioPagina).
                 ToList()
@@ -67,6 +66,43 @@ Namespace Services
                     .TamanioPagina = tamanioPagina
                 }
             }
+        End Function
+
+        ' Columnas por las que se puede ordenar /registros: lista cerrada (el texto que llega nunca se usa para
+        ' reflexión). Para sumar una, agregar un Case que devuelva el campo de spReporteGeneral_Result. Si la
+        ' columna no está o el nivel de quien pide no la incluye, se ordena por FechaActividad.
+        ' Desempate: por un texto, FechaActividad desc y después IDReg desc; por fecha, IDReg desc.
+        Private Shared Function Ordenar(filas As List(Of spReporteGeneral_Result), orden As String, descendente As Boolean,
+                                        nivel As NivelDetalleReporte) As IOrderedEnumerable(Of spReporteGeneral_Result)
+            Dim campo As Func(Of spReporteGeneral_Result, String) = Nothing
+
+            Select Case If(orden, "").Trim().ToLowerInvariant()
+                Case "actividad"
+                    campo = Function(f) f.ACTIVIDAD
+                Case "codactividad"
+                    campo = Function(f) f.COD_ACTIVIDAD
+                Case "producto"
+                    campo = Function(f) f.PRODUCTO
+                Case "centro"
+                    campo = Function(f) f.CENTRO
+                Case "usuario"
+                    ' Solo si el nivel muestra el campo: un Basico no ve la columna Usuario.
+                    If nivel <> NivelDetalleReporte.Basico Then campo = Function(f) f.USUARIO
+            End Select
+
+            If campo Is Nothing Then
+                Dim porFecha = If(descendente,
+                                  filas.OrderByDescending(Function(f) f.FECHA_ACTIVIDAD),
+                                  filas.OrderBy(Function(f) f.FECHA_ACTIVIDAD))
+                Return porFecha.ThenByDescending(Function(f) f.IDReg)
+            End If
+
+            Dim porCampo = If(descendente,
+                              filas.OrderByDescending(campo, StringComparer.CurrentCultureIgnoreCase),
+                              filas.OrderBy(campo, StringComparer.CurrentCultureIgnoreCase))
+            Return porCampo.
+                ThenByDescending(Function(f) f.FECHA_ACTIVIDAD).
+                ThenByDescending(Function(f) f.IDReg)
         End Function
 
         ' Todas las filas, sin paginar, en el orden del SP.

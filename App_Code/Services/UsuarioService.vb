@@ -36,13 +36,17 @@ Namespace Services
         ' con comparación exacta en vez de Contains). Sin legajo no hay equipo: si no, entrarían todos los que
         ' tienen Dependencia vacía. Única definición de "equipo": la usan ListarEquipo y el alcance de los reportes.
         ' Una sola consulta a USER_DATA por IX_USER_DATA_Dependencia (antes leía el Profile de cada usuario).
+
         Public Function ListarNombresEquipo(userName As String) As List(Of String) Implements IUsuarioService.ListarNombresEquipo
             Dim legajo = If(datos.Obtener(userName).Legajo, "").Trim()
             If legajo = "" Then Return New List(Of String)
-
-            Return datos.ObtenerUserNamesPorDependencia(legajo).
+            Dim equipo As List(Of String) = datos.ObtenerUserNamesPorDependencia(legajo).
                 OrderBy(Function(n) n, StringComparer.OrdinalIgnoreCase).
                 ToList()
+            ' Al listado de dependientes le agrego el usuario que consulta,
+            ' así se resuelve el hack que se había hecho de poner Legajo = Dependencia para que se viera a sí mismo en el listado de su equipo.
+            equipo.Add(userName)
+            Return equipo
         End Function
 
         Public Function ListarEquipo(userName As String) As List(Of UsuarioDTO) Implements IUsuarioService.ListarEquipo

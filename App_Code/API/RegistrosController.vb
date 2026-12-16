@@ -18,7 +18,7 @@ Public Class RegistrosController
     Private Const TamanioPaginaMaximo As Integer = 1000
 
     <HttpGet>
-    <Route("api/registros")>
+    <Route("registros")>
     Public Function Listar(Optional desde As Date? = Nothing, Optional hasta As Date? = Nothing,
                             Optional pagina As Integer = 1, Optional tamanioPagina As Integer = TamanioPaginaPorDefecto) As IHttpActionResult
         Dim usuario = ObtenerUsuarioActual()
@@ -37,7 +37,7 @@ Public Class RegistrosController
     End Function
 
     <HttpGet>
-    <Route("api/registros/{id}")>
+    <Route("registros/{id}")>
     Public Function ObtenerPorId(id As Integer) As IHttpActionResult
         Dim usuario = ObtenerUsuarioActual()
         If String.IsNullOrEmpty(usuario) Then Return Unauthorized()
@@ -55,7 +55,7 @@ Public Class RegistrosController
     End Function
 
     <HttpPost>
-    <Route("api/registros")>
+    <Route("registros")>
     Public Function Crear(<FromBody> input As RegistroInputDTO) As IHttpActionResult
         Dim usuario = ObtenerUsuarioActual()
         If String.IsNullOrEmpty(usuario) Then Return Unauthorized()
@@ -76,7 +76,7 @@ Public Class RegistrosController
     End Function
 
     <HttpPut>
-    <Route("api/registros/{id}")>
+    <Route("registros/{id}")>
     Public Function Actualizar(id As Integer, <FromBody> input As RegistroInputDTO) As IHttpActionResult
         Dim usuario = ObtenerUsuarioActual()
         If String.IsNullOrEmpty(usuario) Then Return Unauthorized()
@@ -101,7 +101,7 @@ Public Class RegistrosController
     End Function
 
     <HttpDelete>
-    <Route("api/registros/{id}")>
+    <Route("registros/{id}")>
     Public Function Eliminar(id As Integer) As IHttpActionResult
         Dim usuario = ObtenerUsuarioActual()
         If String.IsNullOrEmpty(usuario) Then Return Unauthorized()

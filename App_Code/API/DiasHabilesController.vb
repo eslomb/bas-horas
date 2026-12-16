@@ -16,13 +16,13 @@ Public Class DiasHabilesController
 
     ' Lectura: cualquier usuario autenticado. Filtro opcional por año.
     <HttpGet>
-    <Route("api/dias-habiles")>
+    <Route("dias-habiles")>
     Public Function Listar(Optional anio As Integer? = Nothing) As IHttpActionResult
         Return Ok(servicio.Listar(anio))
     End Function
 
     <HttpGet>
-    <Route("api/dias-habiles/{id:int}")>
+    <Route("dias-habiles/{id:int}")>
     Public Function ObtenerPorId(id As Integer) As IHttpActionResult
         Dim resultado = servicio.ObtenerPorId(id)
 
@@ -32,7 +32,7 @@ Public Class DiasHabilesController
 
     ' Escritura: dato compartido por todos los usuarios, solo Administrador.
     <HttpPost>
-    <Route("api/dias-habiles")>
+    <Route("dias-habiles")>
     <JwtAuthorize(Roles:="Administrador")>
     Public Function Crear(<FromBody> input As DiaHabilInputDTO) As IHttpActionResult
         If input Is Nothing Then Return BadRequest("Debe enviar los datos de los días hábiles.")
@@ -52,7 +52,7 @@ Public Class DiasHabilesController
     End Function
 
     <HttpPut>
-    <Route("api/dias-habiles/{id:int}")>
+    <Route("dias-habiles/{id:int}")>
     <JwtAuthorize(Roles:="Administrador")>
     Public Function Actualizar(id As Integer, <FromBody> input As DiaHabilInputDTO) As IHttpActionResult
         If input Is Nothing Then Return BadRequest("Debe enviar los datos de los días hábiles.")
@@ -74,7 +74,7 @@ Public Class DiasHabilesController
     End Function
 
     <HttpDelete>
-    <Route("api/dias-habiles/{id:int}")>
+    <Route("dias-habiles/{id:int}")>
     <JwtAuthorize(Roles:="Administrador")>
     Public Function Eliminar(id As Integer) As IHttpActionResult
         Dim resultado = servicio.Eliminar(id)

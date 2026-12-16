@@ -20,7 +20,7 @@ Namespace Auth
         End Sub
 
         <HttpPost>
-        <Route("api/auth/login")>
+        <Route("auth/login")>
         Public Function Login(<FromBody> request As LoginRequest) As IHttpActionResult
 
             If request Is Nothing OrElse String.IsNullOrEmpty(request.Email) OrElse String.IsNullOrEmpty(request.Password) Then
@@ -55,7 +55,7 @@ Namespace Auth
         End Function
 
         <HttpPost>
-        <Route("api/auth/sso")>
+        <Route("auth/sso")>
         Public Function Sso() As IHttpActionResult
             ' sirve para autenticar desde Nuxt con JWT, cuando se loguea con ASP, y luego quiere acceder a Nuxt
             ' identidad que dejó FormsAuthenticationModule a partir de .ASPXAUTH
@@ -80,7 +80,7 @@ Namespace Auth
         ' administrador y dura menos que el normal. Volver a la cuenta propia lo resuelve el frontend con su token original.
         <HttpPost>
         <JwtAuthorize(Roles:="Administrador")>
-        <Route("api/auth/suplantar")>
+        <Route("auth/suplantar")>
         Public Function Suplantar(<FromBody> request As SuplantarInputDTO) As IHttpActionResult
             If request Is Nothing OrElse String.IsNullOrWhiteSpace(request.UserName) Then
                 Return Content(HttpStatusCode.BadRequest, New With {.mensaje = "Debe indicar el usuario."})
@@ -121,7 +121,7 @@ Namespace Auth
 
         <HttpPost>
         <JwtAuthorize>
-        <Route("api/auth/refresh")>
+        <Route("auth/refresh")>
         Public Function RefreshToken() As IHttpActionResult
             ' 1. Extraer el nombre de usuario desde el token actual (gracias al filtro JwtAuthorize)
             Dim claimsPrincipal = TryCast(User, ClaimsPrincipal)
@@ -151,7 +151,7 @@ Namespace Auth
         End Function
 
         <HttpPost>
-        <Route("api/auth/recuperar-password")>
+        <Route("auth/recuperar-password")>
         Public Function RecuperarPassword(<FromBody> request As RecuperarPasswordInputDTO) As IHttpActionResult
             If request Is Nothing OrElse String.IsNullOrWhiteSpace(request.Email) Then
                 Return Content(HttpStatusCode.BadRequest, New With {.mensaje = "Debe proporcionar el email."})
@@ -168,7 +168,7 @@ Namespace Auth
         End Function
 
         <HttpPost>
-        <Route("api/auth/restablecer-password/validar")>
+        <Route("auth/restablecer-password/validar")>
         Public Function ValidarTokenRestablecer(<FromBody> request As ValidarTokenInputDTO) As IHttpActionResult
             If request Is Nothing OrElse Not servicioRecuperacion.Validar(request.Token) Then
                 Return Content(HttpStatusCode.BadRequest, New With {.mensaje = MensajeTokenInvalido})
@@ -177,7 +177,7 @@ Namespace Auth
         End Function
 
         <HttpPost>
-        <Route("api/auth/restablecer-password")>
+        <Route("auth/restablecer-password")>
         Public Function RestablecerPassword(<FromBody> request As RestablecerPasswordInputDTO) As IHttpActionResult
             If request Is Nothing Then
                 Return Content(HttpStatusCode.BadRequest, New With {.mensaje = "Debe enviar el token y la nueva contraseña."})

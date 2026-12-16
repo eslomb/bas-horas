@@ -22,7 +22,7 @@ Public Class RemuneracionesController
     End Sub
 
     <HttpGet>
-    <Route("api/remuneraciones")>
+    <Route("remuneraciones")>
     Public Function Listar(Optional mes As Integer? = Nothing, Optional anio As Integer? = Nothing) As IHttpActionResult
         Dim resultado = servicio.Listar(mes, anio)
 
@@ -31,7 +31,7 @@ Public Class RemuneracionesController
     End Function
 
     <HttpPost>
-    <Route("api/remuneraciones")>
+    <Route("remuneraciones")>
     Public Function Crear(<FromBody> input As RemuneracionInputDTO) As IHttpActionResult
         If input Is Nothing Then Return Rechazar(HttpStatusCode.BadRequest, "Debe enviar los datos de la remuneración.")
 
@@ -51,7 +51,7 @@ Public Class RemuneracionesController
 
     ' Solo cambia el monto: usuario, año y mes no se modifican.
     <HttpPut>
-    <Route("api/remuneraciones/{id:int}")>
+    <Route("remuneraciones/{id:int}")>
     Public Function Actualizar(id As Integer, <FromBody> input As ActualizarRemuneracionInputDTO) As IHttpActionResult
         If input Is Nothing Then Return Rechazar(HttpStatusCode.BadRequest, "Debe enviar la remuneración.")
 
@@ -70,7 +70,7 @@ Public Class RemuneracionesController
     End Function
 
     <HttpDelete>
-    <Route("api/remuneraciones/{id:int}")>
+    <Route("remuneraciones/{id:int}")>
     Public Function Eliminar(id As Integer) As IHttpActionResult
         Dim resultado = servicio.Eliminar(id)
 
@@ -86,21 +86,21 @@ Public Class RemuneracionesController
 
     ' Usuarios activos con su última remuneración conocida, listo para completar y volver a subir con /importar.
     <HttpGet>
-    <Route("api/remuneraciones/plantilla")>
+    <Route("remuneraciones/plantilla")>
     Public Function Plantilla(Optional mes As Integer? = Nothing, Optional anio As Integer? = Nothing) As IHttpActionResult
         Return Descargar(servicio.GenerarPlantilla(mes, anio))
     End Function
 
     ' El listado filtrado como .xlsx.
     <HttpGet>
-    <Route("api/remuneraciones/exportar")>
+    <Route("remuneraciones/exportar")>
     Public Function Exportar(Optional mes As Integer? = Nothing, Optional anio As Integer? = Nothing) As IHttpActionResult
         Return Descargar(servicio.Exportar(mes, anio))
     End Function
 
     ' multipart/form-data con un .xlsx (hoja "Remuneraciones"). Todo o nada: si hay errores, 400 y no se escribe nada.
     <HttpPost>
-    <Route("api/remuneraciones/importar")>
+    <Route("remuneraciones/importar")>
     Public Async Function Importar() As Task(Of IHttpActionResult)
         If Request.Content Is Nothing OrElse Not Request.Content.IsMimeMultipartContent() Then
             Return Rechazar(HttpStatusCode.UnsupportedMediaType, "Debe enviar el archivo como multipart/form-data.")

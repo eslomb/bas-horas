@@ -32,10 +32,10 @@ Namespace Services
         ' Mismo tope que el formulario de usuarios del frontend.
         Private Const PeriodoMaximo As Int16 = 180
 
-        ' Equipo: usuarios cuyo Dependencia es el Legajo de quien consulta (como usuarios-dependientes.aspx, pero
-        ' con comparación exacta en vez de Contains). Sin legajo no hay equipo: si no, entrarían todos los que
-        ' tienen Dependencia vacía. Única definición de "equipo": la usan ListarEquipo y el alcance de los reportes.
-        ' Una sola consulta a USER_DATA por IX_USER_DATA_Dependencia (antes leía el Profile de cada usuario).
+        ' Equipo: usuarios que tienen el Legajo de quien consulta en su lista Dependencia (un usuario puede depender
+        ' de varios legajos; ver Utils.ListaDependencias). El match es exacto por legajo, no un Contains sobre el texto.
+        ' Sin legajo no hay equipo: si no, entrarían todos los que tienen Dependencia vacía. Única definición de
+        ' "equipo": la usan ListarEquipo y el alcance de los reportes.
 
         Public Function ListarNombresEquipo(userName As String) As List(Of String) Implements IUsuarioService.ListarNombresEquipo
             Dim legajo = If(datos.Obtener(userName).Legajo, "").Trim()
@@ -336,15 +336,17 @@ Namespace Services
             Return Nothing
         End Function
 
-        ' Un usuario no puede depender de sí mismo: la Dependencia es el Legajo de su superior, así que no puede ser
-        ' el Legajo que se está guardando (mismo criterio de comparación que el equipo: sin espacios ni mayúsculas).
-        ' Solo detecta el caso directo; no revisa ciclos entre varios usuarios (A depende de B y B de A).
+        ' Un usuario no puede depender de sí mismo: la Dependencia es la lista de Legajos de sus superiores, así que no
+        ' puede incluir el Legajo que se está guardando (mismo criterio de comparación que el equipo: sin espacios ni
+        ' mayúsculas). Solo detecta el caso directo; no revisa ciclos entre varios usuarios (A depende de B y B de A).
         Private Shared Function ValidarDependencia(input As ActualizarUsuarioInputDTO) As ResultadoUsuario
-            Dim legajo = If(input.Legajo, "").Trim()
-            Dim dependencia = If(input.Dependencia, "").Trim()
+            If ListaDependencias.Contiene(input.Dependencia, input.Legajo) Then
+                Return Invalido("La dependencia no puede incluir el legajo del propio usuario: un usuario no puede depender de sí mismo.")
+            End If
 
-            If legajo.Length > 0 AndAlso String.Equals(legajo, dependencia, StringComparison.OrdinalIgnoreCase) Then
-                Return Invalido("La dependencia no puede ser el legajo del propio usuario: un usuario no puede depender de sí mismo.")
+            ' Se valida acá para dar un mensaje claro: si no, EF rechaza el guardado y se ve como un fallo genérico.
+            If If(ListaDependencias.Normalizar(input.Dependencia), "").Length > ListaDependencias.LargoMaximo Then
+                Return Invalido("La dependencia admite hasta " & ListaDependencias.LargoMaximo & " caracteres: hay demasiados legajos.")
             End If
 
             Return Nothing

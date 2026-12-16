@@ -17,7 +17,7 @@ Public Class FeedbackController
     ' Cada usuario ve su propio feedback; Administrador ve el de todos y puede filtrar por usuario.
     ' Filtro opcional por tipo (Sugerencia, Error, Otro).
     <HttpGet>
-    <Route("api/feedback")>
+    <Route("feedback")>
     Public Function Listar(Optional tipo As String = Nothing, Optional usuario As String = Nothing) As IHttpActionResult
         Dim actual = ObtenerUsuarioActual()
         If String.IsNullOrEmpty(actual) Then Return Unauthorized()
@@ -26,7 +26,7 @@ Public Class FeedbackController
     End Function
 
     <HttpGet>
-    <Route("api/feedback/{id:int}")>
+    <Route("feedback/{id:int}")>
     Public Function ObtenerPorId(id As Integer) As IHttpActionResult
         Dim actual = ObtenerUsuarioActual()
         If String.IsNullOrEmpty(actual) Then Return Unauthorized()
@@ -44,7 +44,7 @@ Public Class FeedbackController
     End Function
 
     <HttpPost>
-    <Route("api/feedback")>
+    <Route("feedback")>
     Public Function Crear(<FromBody> input As FeedbackInputDTO) As IHttpActionResult
         Dim actual = ObtenerUsuarioActual()
         If String.IsNullOrEmpty(actual) Then Return Unauthorized()
@@ -63,7 +63,7 @@ Public Class FeedbackController
     End Function
 
     <HttpPut>
-    <Route("api/feedback/{id:int}")>
+    <Route("feedback/{id:int}")>
     Public Function Actualizar(id As Integer, <FromBody> input As FeedbackInputDTO) As IHttpActionResult
         Dim actual = ObtenerUsuarioActual()
         If String.IsNullOrEmpty(actual) Then Return Unauthorized()
@@ -88,7 +88,7 @@ Public Class FeedbackController
     End Function
 
     <HttpPut>
-    <Route("api/feedback/{id:int}/respuesta")>
+    <Route("feedback/{id:int}/respuesta")>
     <JwtAuthorize(Roles:="Administrador")>
     Public Function Responder(id As Integer, <FromBody> input As FeedbackRespuestaInputDTO) As IHttpActionResult
         If input Is Nothing Then Return BadRequest("Debe enviar la respuesta.")
@@ -110,7 +110,7 @@ Public Class FeedbackController
     End Function
 
     <HttpDelete>
-    <Route("api/feedback/{id:int}")>
+    <Route("feedback/{id:int}")>
     Public Function Eliminar(id As Integer) As IHttpActionResult
         Dim actual = ObtenerUsuarioActual()
         If String.IsNullOrEmpty(actual) Then Return Unauthorized()

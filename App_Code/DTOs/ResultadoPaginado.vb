@@ -8,7 +8,9 @@
 
         Public ReadOnly Property TotalPaginas As Integer
             Get
-                If TamanioPagina <= 0 Then Return 0
+                ' TamanioPagina = 0 solo pasa al pedir "todos" y no haber registros: es una única página vacía.
+                If TamanioPagina = 0 Then Return 1
+                If TamanioPagina < 0 Then Return 0
                 Return CInt(Math.Ceiling(TotalRegistros / CDbl(TamanioPagina)))
             End Get
         End Property

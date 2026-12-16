@@ -21,7 +21,7 @@ Public Class AnalisisController
 
     ' concepto: producto, pais o usuario. Fechas yyyy-MM-dd, ambas opcionales e inclusive.
     <HttpGet>
-    <Route("api/analisis/actividades")>
+    <Route("analisis/actividades")>
     Public Function Actividades(concepto As String, Optional desde As Date? = Nothing, Optional hasta As Date? = Nothing) As IHttpActionResult
         Dim resultado = servicio.AnalizarActividades(concepto, desde, hasta)
 
@@ -33,7 +33,7 @@ Public Class AnalisisController
 
     ' Los conceptos elegidos (ids repetido: ?ids=1&ids=2) como tabla cruzada .xlsx: concepto x actividad, con totales.
     <HttpGet>
-    <Route("api/analisis/actividades/exportar")>
+    <Route("analisis/actividades/exportar")>
     Public Function Exportar(concepto As String, <FromUri> ids As String(), Optional desde As Date? = Nothing, Optional hasta As Date? = Nothing) As IHttpActionResult
         Dim resultado = servicio.ExportarActividades(concepto, desde, hasta, ids)
 

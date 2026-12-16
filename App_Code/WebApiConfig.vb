@@ -10,13 +10,13 @@ Public Module WebApiConfig
         corsPolicy.ExposedHeaders.Add("Content-Disposition")
         config.EnableCors(corsPolicy)
 
-        ' Habilita el enrutamiento por atributos (ej: <Route("api/informes/mensual")>)
+        ' Habilita el enrutamiento por atributos (ej: <Route("informes/mensual")>)
         config.MapHttpAttributeRoutes()
 
-        ' Define la convención de rutas clásica: dominio.com/api/Controlador/Id
+        ' Define la convención de rutas clásica: dominio.com/api/Controlador/Id (el "api" lo pone la aplicación de IIS)
         config.Routes.MapHttpRoute(
             name:="DefaultApi",
-            routeTemplate:="api/{controller}/{id}",
+            routeTemplate:="{controller}/{id}",
             defaults:=New With {.id = RouteParameter.Optional}
         )
 

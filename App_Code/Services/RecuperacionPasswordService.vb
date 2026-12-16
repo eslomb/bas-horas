@@ -103,7 +103,7 @@ Namespace Services
         End Function
 
         ' appSetting UrlRestablecerPassword: pantalla que recibe ?token=. Puede ser absoluta (frontend nuevo) o
-        ' relativa al sitio con "~/" (hoy: ~/restablecerClave.aspx); la relativa se completa con el host del
+        ' relativa al sitio con "~/"; la relativa se completa con la aplicación (/api) y el host del
         ' pedido actual, así el mismo valor sirve en todos los ambientes.
         Public Function ArmarLinkRestablecer(token As String) As String Implements IRecuperacionPasswordService.ArmarLinkRestablecer
             Dim baseUrl = ConfigurationManager.AppSettings("UrlRestablecerPassword")

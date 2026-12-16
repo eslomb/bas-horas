@@ -4,7 +4,8 @@ Imports Repositories.Interfaces
 Namespace Repositories.EF
     ' USER_DATA: los datos de usuario que antes vivian en las profile properties de Membership.
     ' Los valores de texto se guardan normalizados (sin espacios al borde, vacio = NULL) para que
-    ' las comparaciones de equipo y centro sean un "=" que pueda usar los indices.
+    ' las comparaciones de centro sean un "=" que pueda usar los indices. Dependencia es una lista
+    ' de legajos (ver Utils.ListaDependencias).
     Public Class DatosUsuarioRepository
         Implements IDatosUsuarioRepository
 
@@ -76,10 +77,14 @@ Namespace Repositories.EF
             Dim buscado = Normalizar(legajo)
             If buscado Is Nothing Then Return New List(Of String)
 
-            ' Los valores estan normalizados al guardar, asi que alcanza un "=" (la base compara sin
-            ' distinguir mayusculas) y la consulta puede usar IX_USER_DATA_Dependencia.
+            ' Dependencia es una lista de legajos separados por coma (Utils.ListaDependencias). El LIKE
+            ' de la base (sin distinguir mayusculas) solo acota los candidatos; el match exacto se hace
+            ' en memoria, para que el legajo 201 no traiga a quien depende de 2012.
             Return cntx.USER_DATA.
-                Where(Function(d) d.Dependencia = buscado).
+                Where(Function(d) d.Dependencia.Contains(buscado)).
+                Select(Function(d) New With {d.UserName, d.Dependencia}).
+                ToList().
+                Where(Function(d) Utils.ListaDependencias.Contiene(d.Dependencia, buscado)).
                 Select(Function(d) d.UserName).
                 ToList()
         End Function
@@ -150,7 +155,7 @@ Namespace Repositories.EF
             fila.Centro = Normalizar(datos.Centro)
             fila.CUIL = Normalizar(datos.CUIL)
             fila.PeriodoAbierto = datos.PeriodoAbierto
-            fila.Dependencia = Normalizar(datos.Dependencia)
+            fila.Dependencia = Utils.ListaDependencias.Normalizar(datos.Dependencia)
             Return True
         End Function
 

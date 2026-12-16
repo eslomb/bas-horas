@@ -16,7 +16,7 @@ Namespace Repositories.Interfaces
 
         Function ObtenerTodos() As IQueryable(Of USER_DATA)
 
-        ' Equipo de un usuario: los que dependen de su legajo. Antes era un escaneo de todos los perfiles.
+        ' Equipo de un usuario: los que tienen su legajo en la lista Dependencia (match exacto por legajo).
         Function ObtenerUserNamesPorDependencia(legajo As String) As List(Of String)
 
         ' Si algun usuario tiene ese centro (la baja de un centro responde 409 si esta en uso).

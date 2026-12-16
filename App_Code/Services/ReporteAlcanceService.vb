@@ -6,7 +6,7 @@ Imports Services.Interfaces
 Namespace Services
     ' Alcance de un reporte para un usuario:
     '   Administrador -> sin restricción (UsuariosPermitidos = Nothing); DeUsuario y DeCentro (lista separada por coma) se respetan.
-    '   Avanzado      -> él mismo + su equipo (Profile.Dependencia = su Legajo; ver UsuarioService.ListarNombresEquipo).
+    '   Avanzado      -> él mismo + su equipo (su Legajo está en la lista Dependencia; ver UsuarioService.ListarNombresEquipo).
     '                    DeCentro se ignora: el equipo ya acota a quiénes ve.
     '   Basico        -> solo él mismo. DeUsuario y DeCentro se ignoran.
     Public Class AlcanceReporte

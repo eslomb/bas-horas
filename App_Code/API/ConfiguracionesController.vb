@@ -16,13 +16,13 @@ Public Class ConfiguracionesController
 
     ' Lectura: cualquier usuario autenticado (el frontend necesita los valores, ej. PERMITIR_CARGAS).
     <HttpGet>
-    <Route("api/configuraciones")>
+    <Route("configuraciones")>
     Public Function Listar() As IHttpActionResult
         Return Ok(servicio.Listar())
     End Function
 
     <HttpGet>
-    <Route("api/configuraciones/{codigo}")>
+    <Route("configuraciones/{codigo}")>
     Public Function ObtenerPorCodigo(codigo As String) As IHttpActionResult
         Dim resultado = servicio.ObtenerPorCodigo(codigo)
 
@@ -32,7 +32,7 @@ Public Class ConfiguracionesController
 
     ' Escritura: configuración global, solo Administrador. Solo se modifica el Valor; no hay alta ni baja.
     <HttpPut>
-    <Route("api/configuraciones/{codigo}")>
+    <Route("configuraciones/{codigo}")>
     <JwtAuthorize(Roles:="Administrador")>
     Public Function Actualizar(codigo As String, <FromBody> input As ConfiguracionInputDTO) As IHttpActionResult
         If input Is Nothing Then Return BadRequest("Debe enviar el valor de la configuración.")

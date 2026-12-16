@@ -23,7 +23,7 @@ Public Class ReportesController
     ' Usuarios que quien llama puede elegir como DeUsuario de un reporte (Administrador: habilitados;
     ' Avanzado: él y su equipo; Basico: lista vacía). Ver ReporteAlcanceService.
     <HttpGet>
-    <Route("api/reportes/usuarios")>
+    <Route("reportes/usuarios")>
     Public Function ListarUsuariosSeleccionables() As IHttpActionResult
         Dim usuario = ObtenerUsuarioActual()
         If String.IsNullOrEmpty(usuario) Then Return Unauthorized()
@@ -32,7 +32,7 @@ Public Class ReportesController
     End Function
 
     <HttpGet>
-    <Route("api/reportes")>
+    <Route("reportes")>
     Public Function Listar() As IHttpActionResult
         Dim usuario = ObtenerUsuarioActual()
         If String.IsNullOrEmpty(usuario) Then Return Unauthorized()
@@ -41,7 +41,7 @@ Public Class ReportesController
     End Function
 
     <HttpGet>
-    <Route("api/reportes/{id:guid}")>
+    <Route("reportes/{id:guid}")>
     Public Function ObtenerPorId(id As Guid) As IHttpActionResult
         Dim usuario = ObtenerUsuarioActual()
         If String.IsNullOrEmpty(usuario) Then Return Unauthorized()
@@ -66,14 +66,15 @@ Public Class ReportesController
     ' orden (FechaActividad, Actividad, CodActividad, Producto, Centro, Usuario; otro valor o vacío = FechaActividad) y desc (default true) solo afectan
     ' a este endpoint: /exportar mantiene el orden del SP.
     <HttpGet>
-    <Route("api/reportes/{id:guid}/registros")>
+    <Route("reportes/{id:guid}/registros")>
     Public Function ObtenerRegistros(id As Guid, Optional pagina As Integer = 1, Optional tamanioPagina As Integer = TamanioPaginaPorDefecto,
                                      Optional orden As String = Nothing, Optional desc As Boolean = True) As IHttpActionResult
         Dim usuario = ObtenerUsuarioActual()
         If String.IsNullOrEmpty(usuario) Then Return Unauthorized()
 
         If pagina < 1 Then pagina = 1
-        If tamanioPagina < 1 Then tamanioPagina = TamanioPaginaPorDefecto
+        ' 0 = todos en una sola respuesta (sin el máximo); negativo = valor por defecto.
+        If tamanioPagina < 0 Then tamanioPagina = TamanioPaginaPorDefecto
         If tamanioPagina > TamanioPaginaMaximo Then tamanioPagina = TamanioPaginaMaximo
 
         Dim resultado = servicioRegistros.ObtenerRegistros(id, usuario, pagina, tamanioPagina, orden, desc)
@@ -90,7 +91,7 @@ Public Class ReportesController
 
     ' Los mismos registros (y columnas) que /registros, como .xlsx.
     <HttpGet>
-    <Route("api/reportes/{id:guid}/exportar")>
+    <Route("reportes/{id:guid}/exportar")>
     Public Function Exportar(id As Guid) As IHttpActionResult
         Dim usuario = ObtenerUsuarioActual()
         If String.IsNullOrEmpty(usuario) Then Return Unauthorized()
@@ -122,7 +123,7 @@ Public Class ReportesController
     End Function
 
     <HttpPost>
-    <Route("api/reportes")>
+    <Route("reportes")>
     Public Function Crear(<FromBody> input As ReporteGuardadoInputDTO) As IHttpActionResult
         Dim usuario = ObtenerUsuarioActual()
         If String.IsNullOrEmpty(usuario) Then Return Unauthorized()
@@ -141,7 +142,7 @@ Public Class ReportesController
     End Function
 
     <HttpPut>
-    <Route("api/reportes/{id:guid}")>
+    <Route("reportes/{id:guid}")>
     Public Function Actualizar(id As Guid, <FromBody> input As ReporteGuardadoInputDTO) As IHttpActionResult
         Dim usuario = ObtenerUsuarioActual()
         If String.IsNullOrEmpty(usuario) Then Return Unauthorized()
@@ -162,7 +163,7 @@ Public Class ReportesController
     End Function
 
     <HttpDelete>
-    <Route("api/reportes/{id:guid}")>
+    <Route("reportes/{id:guid}")>
     Public Function Eliminar(id As Guid) As IHttpActionResult
         Dim usuario = ObtenerUsuarioActual()
         If String.IsNullOrEmpty(usuario) Then Return Unauthorized()

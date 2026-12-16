@@ -19,7 +19,7 @@ Public Class CostosController
     ' Costo de todos los usuarios agrupado por actividad (código de tarea, por defecto) o por centro, de mayor a menor.
     ' Fechas yyyy-MM-dd, obligatorias e inclusive.
     <HttpGet>
-    <Route("api/costos")>
+    <Route("costos")>
     Public Function Listar(Optional desde As Date? = Nothing, Optional hasta As Date? = Nothing, Optional agrupacion As String = Nothing) As IHttpActionResult
         Dim resultado = servicio.Costos(desde, hasta, agrupacion)
 

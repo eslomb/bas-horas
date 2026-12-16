@@ -51,10 +51,17 @@ Namespace Services
             If rechazo IsNot Nothing Then Return rechazo
 
             ' Ordenar antes de paginar, con desempate determinista, para no repetir ni saltear filas entre páginas.
-            Dim filasPagina = Ordenar(consulta.Filas, orden, descendente, consulta.Nivel).
-                Skip((pagina - 1) * tamanioPagina).
-                Take(tamanioPagina).
-                ToList()
+            Dim ordenadas As IEnumerable(Of spReporteGeneral_Result) = Ordenar(consulta.Filas, orden, descendente, consulta.Nivel)
+
+            ' tamanioPagina = 0: todos los registros en una única página (se ignora la página pedida).
+            If tamanioPagina = 0 Then
+                pagina = 1
+                tamanioPagina = consulta.Filas.Count
+            Else
+                ordenadas = ordenadas.Skip((pagina - 1) * tamanioPagina).Take(tamanioPagina)
+            End If
+
+            Dim filasPagina = ordenadas.ToList()
 
             ' Mapeo solo para la página pedida (los datos del usuario ya vienen en cada fila del SP).
             Return New ResultadoReporte With {

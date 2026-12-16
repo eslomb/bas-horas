@@ -16,13 +16,13 @@ Public Class CentrosController
 
     ' Lectura: cualquier usuario autenticado.
     <HttpGet>
-    <Route("api/centros")>
+    <Route("centros")>
     Public Function Listar() As IHttpActionResult
         Return Ok(servicio.Listar())
     End Function
 
     <HttpGet>
-    <Route("api/centros/{codigo}")>
+    <Route("centros/{codigo}")>
     Public Function ObtenerPorCodigo(codigo As String) As IHttpActionResult
         Dim resultado = servicio.ObtenerPorCodigo(codigo)
 
@@ -32,7 +32,7 @@ Public Class CentrosController
 
     ' Escritura: catálogo compartido por todos los usuarios, solo Administrador.
     <HttpPost>
-    <Route("api/centros")>
+    <Route("centros")>
     <JwtAuthorize(Roles:="Administrador")>
     Public Function Crear(<FromBody> input As CentroInputDTO) As IHttpActionResult
         If input Is Nothing Then Return BadRequest("Debe enviar los datos del centro.")
@@ -52,7 +52,7 @@ Public Class CentrosController
     End Function
 
     <HttpPut>
-    <Route("api/centros/{codigo}")>
+    <Route("centros/{codigo}")>
     <JwtAuthorize(Roles:="Administrador")>
     Public Function Actualizar(codigo As String, <FromBody> input As CentroInputDTO) As IHttpActionResult
         If input Is Nothing Then Return BadRequest("Debe enviar los datos del centro.")
@@ -72,7 +72,7 @@ Public Class CentrosController
     End Function
 
     <HttpDelete>
-    <Route("api/centros/{codigo}")>
+    <Route("centros/{codigo}")>
     <JwtAuthorize(Roles:="Administrador")>
     Public Function Eliminar(codigo As String) As IHttpActionResult
         Dim resultado = servicio.Eliminar(codigo)

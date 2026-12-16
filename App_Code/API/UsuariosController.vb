@@ -17,7 +17,7 @@ Public Class UsuariosController
     ' --- Self-service: cualquier usuario autenticado sobre su propia cuenta ---
 
     <HttpGet>
-    <Route("api/usuarios/me")>
+    <Route("usuarios/me")>
     Public Function ObtenerPropio() As IHttpActionResult
         Dim usuario = ObtenerUsuarioActual()
         If String.IsNullOrEmpty(usuario) Then Return Unauthorized()
@@ -28,7 +28,7 @@ Public Class UsuariosController
     End Function
 
     <HttpPut>
-    <Route("api/usuarios/me")>
+    <Route("usuarios/me")>
     Public Function ActualizarPropio(<FromBody> input As ActualizarPerfilPropioInputDTO) As IHttpActionResult
         Dim usuario = ObtenerUsuarioActual()
         If String.IsNullOrEmpty(usuario) Then Return Unauthorized()
@@ -47,7 +47,7 @@ Public Class UsuariosController
     End Function
 
     <HttpPost>
-    <Route("api/usuarios/me/password")>
+    <Route("usuarios/me/password")>
     Public Function CambiarPassword(<FromBody> input As CambiarPasswordInputDTO) As IHttpActionResult
         Dim usuario = ObtenerUsuarioActual()
         If String.IsNullOrEmpty(usuario) Then Return Unauthorized()
@@ -67,11 +67,11 @@ Public Class UsuariosController
         End Select
     End Function
 
-    ' --- Equipo: usuarios cuyo Dependencia es el Legajo de quien llama ---
+    ' --- Equipo: usuarios que tienen el Legajo de quien llama en su lista Dependencia ---
 
     <HttpGet>
     <JwtAuthorize(Roles:="Avanzado,Administrador")>
-    <Route("api/usuarios/equipo")>
+    <Route("usuarios/equipo")>
     Public Function ListarEquipo() As IHttpActionResult
         Dim usuario = ObtenerUsuarioActual()
         If String.IsNullOrEmpty(usuario) Then Return Unauthorized()
@@ -80,7 +80,7 @@ Public Class UsuariosController
 
     <HttpPut>
     <JwtAuthorize(Roles:="Avanzado,Administrador")>
-    <Route("api/usuarios/equipo/periodos")>
+    <Route("usuarios/equipo/periodos")>
     Public Function ActualizarPeriodosEquipo(<FromBody> periodos As List(Of PeriodoEquipoInputDTO)) As IHttpActionResult
         Dim usuario = ObtenerUsuarioActual()
         If String.IsNullOrEmpty(usuario) Then Return Unauthorized()
@@ -101,14 +101,14 @@ Public Class UsuariosController
 
     <HttpGet>
     <JwtAuthorize(Roles:="Administrador")>
-    <Route("api/usuarios")>
+    <Route("usuarios")>
     Public Function Listar() As IHttpActionResult
         Return Ok(servicio.Listar())
     End Function
 
     <HttpGet>
     <JwtAuthorize(Roles:="Administrador")>
-    <Route("api/usuarios/{userName}")>
+    <Route("usuarios/{userName}")>
     Public Function ObtenerPorUserName(userName As String) As IHttpActionResult
         Dim datos = servicio.ObtenerPorUserName(userName)
         If datos Is Nothing Then Return NotFound()
@@ -117,7 +117,7 @@ Public Class UsuariosController
 
     <HttpPost>
     <JwtAuthorize(Roles:="Administrador")>
-    <Route("api/usuarios")>
+    <Route("usuarios")>
     Public Function Crear(<FromBody> input As CrearUsuarioInputDTO) As IHttpActionResult
         If input Is Nothing Then Return BadRequest("Debe enviar los datos del usuario.")
 
@@ -137,7 +137,7 @@ Public Class UsuariosController
 
     <HttpPut>
     <JwtAuthorize(Roles:="Administrador")>
-    <Route("api/usuarios/{userName}")>
+    <Route("usuarios/{userName}")>
     Public Function ActualizarUsuario(userName As String, <FromBody> input As ActualizarUsuarioInputDTO) As IHttpActionResult
         If input Is Nothing Then Return BadRequest("Debe enviar los datos a actualizar.")
 

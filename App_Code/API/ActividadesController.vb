@@ -16,13 +16,13 @@ Public Class ActividadesController
 
     ' Lectura: cualquier usuario autenticado (lo necesita el formulario de carga de horas).
     <HttpGet>
-    <Route("api/actividades")>
+    <Route("actividades")>
     Public Function Listar(Optional soloHabilitadas As Boolean = True) As IHttpActionResult
         Return Ok(servicio.Listar(soloHabilitadas))
     End Function
 
     <HttpGet>
-    <Route("api/actividades/{id:int}")>
+    <Route("actividades/{id:int}")>
     Public Function ObtenerPorId(id As Integer) As IHttpActionResult
         Dim resultado = servicio.ObtenerPorId(id)
 
@@ -32,7 +32,7 @@ Public Class ActividadesController
 
     ' Escritura: catálogo compartido por todos los usuarios, solo Administrador.
     <HttpPost>
-    <Route("api/actividades")>
+    <Route("actividades")>
     <JwtAuthorize(Roles:="Administrador")>
     Public Function Crear(<FromBody> input As ActividadInputDTO) As IHttpActionResult
         If input Is Nothing Then Return BadRequest("Debe enviar los datos de la actividad.")
@@ -52,7 +52,7 @@ Public Class ActividadesController
     End Function
 
     <HttpPut>
-    <Route("api/actividades/{id:int}")>
+    <Route("actividades/{id:int}")>
     <JwtAuthorize(Roles:="Administrador")>
     Public Function Actualizar(id As Integer, <FromBody> input As ActividadInputDTO) As IHttpActionResult
         If input Is Nothing Then Return BadRequest("Debe enviar los datos de la actividad.")
@@ -74,7 +74,7 @@ Public Class ActividadesController
     End Function
 
     <HttpDelete>
-    <Route("api/actividades/{id:int}")>
+    <Route("actividades/{id:int}")>
     <JwtAuthorize(Roles:="Administrador")>
     Public Function Eliminar(id As Integer) As IHttpActionResult
         Dim resultado = servicio.Eliminar(id)

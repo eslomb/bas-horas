@@ -19,14 +19,14 @@ Public Class FeriadosController
 
     ' Lectura: cualquier usuario autenticado. Filtro opcional por año.
     <HttpGet>
-    <Route("api/feriados")>
+    <Route("feriados")>
     Public Function Listar(Optional anio As Integer? = Nothing) As IHttpActionResult
         Return Ok(servicio.Listar(anio))
     End Function
 
     ' La fecha va en la ruta como yyyy-MM-dd (es la clave del feriado).
     <HttpGet>
-    <Route("api/feriados/{fecha}")>
+    <Route("feriados/{fecha}")>
     Public Function ObtenerPorFecha(fecha As String) As IHttpActionResult
         Dim f As Date
         If Not TryParsearFecha(fecha, f) Then Return BadRequest("La fecha debe tener el formato " & FormatoFecha & ".")
@@ -39,7 +39,7 @@ Public Class FeriadosController
 
     ' Escritura: catálogo compartido por todos los usuarios, solo Administrador.
     <HttpPost>
-    <Route("api/feriados")>
+    <Route("feriados")>
     <JwtAuthorize(Roles:="Administrador")>
     Public Function Crear(<FromBody> input As FeriadoInputDTO) As IHttpActionResult
         If input Is Nothing Then Return BadRequest("Debe enviar los datos del feriado.")
@@ -59,7 +59,7 @@ Public Class FeriadosController
     End Function
 
     <HttpPut>
-    <Route("api/feriados/{fecha}")>
+    <Route("feriados/{fecha}")>
     <JwtAuthorize(Roles:="Administrador")>
     Public Function Actualizar(fecha As String, <FromBody> input As FeriadoInputDTO) As IHttpActionResult
         If input Is Nothing Then Return BadRequest("Debe enviar los datos del feriado.")
@@ -82,7 +82,7 @@ Public Class FeriadosController
     End Function
 
     <HttpDelete>
-    <Route("api/feriados/{fecha}")>
+    <Route("feriados/{fecha}")>
     <JwtAuthorize(Roles:="Administrador")>
     Public Function Eliminar(fecha As String) As IHttpActionResult
         Dim f As Date

@@ -17,7 +17,7 @@ Public Class MonitoreoController
 
     ' Cualquier usuario logueado. Usuario y fecha salen del token y del servidor, no del body.
     <HttpPost>
-    <Route("api/monitoreo")>
+    <Route("monitoreo")>
     Public Function Registrar(<FromBody> input As MonitoreoInputDTO) As IHttpActionResult
         Dim actual = ObtenerUsuarioActual()
         If String.IsNullOrEmpty(actual) Then Return Unauthorized()
@@ -38,7 +38,7 @@ Public Class MonitoreoController
     ' Cantidad de visitas por usuario, URL y día. Fechas yyyy-MM-dd, inclusive. Por defecto: hasta = hoy, desde = 7 días antes de hasta.
     <HttpGet>
     <JwtAuthorize(Roles:="Administrador")>
-    <Route("api/monitoreo")>
+    <Route("monitoreo")>
     Public Function Listar(Optional desde As Date? = Nothing, Optional hasta As Date? = Nothing) As IHttpActionResult
         Dim resultado = servicio.ObtenerVisitas(desde, hasta)
 
